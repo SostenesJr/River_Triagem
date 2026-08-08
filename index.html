@@ -45,6 +45,10 @@
   .etapa .num{font-family:var(--mono);font-size:11px;color:var(--tinta2);letter-spacing:.14em;font-weight:700}
   .etapa h3{margin:2px 0 3px;font-size:18px;font-weight:800}
   .etapa .oque{margin:0 0 10px;font-size:13.5px;color:var(--tinta2)}
+  .dupla-box{border:1.5px dashed #E7CE8E;background:#FFFBF0;border-radius:8px;padding:10px;margin-bottom:12px}
+  .dupla-box .etapa{margin-bottom:8px}
+  .dupla-box .etapa:last-child{margin-bottom:0}
+  .dupla-tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.03em;text-transform:uppercase;color:#9A6A00;font-weight:700;margin-bottom:8px}
 
   .duplo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .campo-hora{border:1.5px solid var(--linha2);border-radius:5px;padding:9px}
@@ -85,7 +89,20 @@
   .vazio{font-family:var(--mono);font-size:13px;color:var(--tinta2);border:1.5px dashed var(--linha);padding:16px;border-radius:5px;text-align:center}
   .reg{display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--carta);border:1.5px solid var(--linha);border-radius:5px;padding:11px 12px;margin-bottom:6px;font-family:var(--mono);font-size:13px}
   .reg button{padding:6px 10px;font-size:10.5px;border:1.5px solid var(--linha);background:var(--papel);color:var(--tinta2);border-radius:4px;cursor:pointer;font-weight:700}
+  .reg-btns{display:flex;gap:6px;flex-shrink:0}
+  .reg-rel{color:var(--azul)!important;border-color:var(--azul)!important}
   footer{margin-top:30px;padding-top:14px;border-top:1px solid var(--linha);color:var(--tinta2);font-size:12.5px}
+
+  /* modal do relatório */
+  .modal-fundo{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+  .modal-fundo[hidden]{display:none}
+  .modal{background:var(--carta);border-radius:12px;max-width:560px;width:100%;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+  .modal-topo{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--linha)}
+  .modal-topo b{font-size:16px}
+  .modal-x{background:none;border:none;font-size:20px;color:var(--tinta2);cursor:pointer;padding:4px 8px;line-height:1}
+  .modal-corpo{margin:0;padding:16px;overflow:auto;white-space:pre-wrap;word-wrap:break-word;font-family:var(--mono);font-size:13px;line-height:1.6;color:var(--tinta)}
+  .modal-acoes{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--linha)}
+  .modal-acoes .acao{flex:1}
 
   /* comparativo dia a dia — cartões empilhados (mobile-first) */
   .cmp-card{background:var(--carta);border:1.5px solid var(--linha);border-radius:6px;padding:13px;margin-bottom:10px}
@@ -99,6 +116,9 @@
   .cmp-etapa .cmp-nome{color:var(--tinta)}
   .cmp-etapa .cmp-min{font-family:var(--mono);font-weight:700;color:var(--tinta)}
   .cmp-etapa .cmp-rit{font-family:var(--mono);font-size:11px;color:var(--tinta2);min-width:92px}
+  .cmp-dupla{font-family:var(--mono);font-size:10px;color:#B8860B;font-weight:700;margin-left:6px}
+  .cmp-etapa.segura{background:#FFFBF0}
+  .cmp-etapa.segura .cmp-min{color:#9A6A00}
   .cmp-vered{margin-top:10px;padding:10px;border-radius:5px;font-size:13.5px;line-height:1.5}
   .cmp-vered u{text-decoration:none;color:var(--tinta2);font-size:12px}
   .cmp-vered.ok{background:#E4F1EE;border:1.5px solid var(--verde);color:var(--tinta)}
@@ -115,7 +135,7 @@
 <header class="top">
   <p class="eyebrow">Fácil Express · Node RIVER</p>
   <h1>Ficha da noite<span>início e término de cada etapa</span></h1>
-  <p class="sub">Toque em Iniciar quando a etapa começar e em Terminar quando acabar. As etapas acontecem em sequência, uma de cada vez.</p>
+  <p class="sub">Toque em Iniciar quando a etapa começar e em Terminar quando acabar. As etapas na caixa tracejada começam juntas mas terminam separadas — marque o tempo de cada uma.</p>
 </header>
 
 <div class="bloco">
@@ -157,6 +177,7 @@
 <div class="bloco">
   <div class="acoes">
     <button class="acao primaria" id="btnSalvar">Salvar noite</button>
+    <button class="acao" id="btnRelatorio">Ver relatório</button>
     <button class="acao" id="btnCSV">Exportar CSV</button>
     <button class="acao discreta" id="btnNova">Nova ficha</button>
     <button class="acao discreta" id="btnImprimir">Imprimir</button>
@@ -180,15 +201,35 @@
 
 </div>
 
+<div class="modal-fundo" id="modalRel" hidden>
+  <div class="modal">
+    <div class="modal-topo">
+      <b>Relatório da noite</b>
+      <button class="modal-x" id="btnFecharRel" aria-label="Fechar">✕</button>
+    </div>
+    <pre class="modal-corpo" id="relTexto"></pre>
+    <div class="modal-acoes">
+      <button class="acao primaria" id="btnCompartilhar">Compartilhar</button>
+      <button class="acao" id="btnCopiar">Copiar</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const ETAPAS=[
  {id:"desc",n:"Descarregamento",o:"Do primeiro ao último palete fora do caminhão.",tipo:"pes",cls:"s0"},
- {id:"ind", n:"Indução",o:"Bipagem de entrada, sinaliza no sistema que os pacotes chegaram.",tipo:"tc",cls:"s1"},
- {id:"sep", n:"Separação Manaus x municípios",o:"Divisão física da carga entre os 18 bairros e os municípios.",tipo:"pes",cls:"s1"},
- {id:"tbr", n:"Coleta de TBRs",o:"Bipagem dos TBRs por município para o pré-alerta.",tipo:"tc",cls:"s2"},
- {id:"emb", n:"Embalagem e identificação",o:"Fechamento das sacas de ráfia e identificação por município.",tipo:"pes",cls:"s2"},
+ {id:"ind", n:"Indução",o:"Bipagem de entrada, sinaliza no sistema que os pacotes chegaram.",tipo:"tc",cls:"s1",dupla:"A"},
+ {id:"sep", n:"Separação Manaus x municípios",o:"Divisão física da carga entre os 18 bairros e os municípios.",tipo:"pes",cls:"s1",dupla:"A"},
+ {id:"tbr", n:"Coleta de TBRs",o:"Bipagem dos TBRs por município para o pré-alerta.",tipo:"tc",cls:"s2",dupla:"B"},
+ {id:"emb", n:"Embalagem e identificação",o:"Fechamento das sacas de ráfia e identificação por município.",tipo:"pes",cls:"s2",dupla:"B"},
  {id:"exp", n:"Expedição",o:"Carregamento e entrega à embarcação.",tipo:"pes",cls:"s3"}
 ];
+/* Duplas que começam juntas mas terminam em tempos diferentes.
+   A etapa mais rápida roda "por dentro" da mais lenta — no turno total,
+   a dupla conta pelo tempo da etapa MAIS LENTA. O registro de cada uma
+   continua isolado (início/fim próprios), para revelar se o gargalo é
+   coletor (bipagem: ind, tbr) ou trabalhador (separação/embalagem). */
+const DUPLAS={A:["ind","sep"],B:["tbr","emb"]};
 const $=id=>document.getElementById(id);
 
 const cardEtapa=(e,i)=>`
@@ -212,7 +253,14 @@ const cardEtapa=(e,i)=>`
  </div>`;
 
 let html="",i=0;
-ETAPAS.forEach(e=>{i++;html+=cardEtapa(e,i);});
+ETAPAS.forEach((e,idx)=>{
+  i++;
+  const abreDupla=e.dupla&&(idx===0||ETAPAS[idx-1].dupla!==e.dupla);
+  const fechaDupla=e.dupla&&(idx===ETAPAS.length-1||ETAPAS[idx+1].dupla!==e.dupla);
+  if(abreDupla)html+=`<div class="dupla-box"><div class="dupla-tag">▲ começam juntas · terminam separadas</div>`;
+  html+=cardEtapa(e,i);
+  if(fechaDupla)html+=`</div>`;
+});
 $("etapas").innerHTML=html;
 
 document.querySelectorAll(".agora").forEach(b=>b.onclick=()=>{
@@ -351,17 +399,22 @@ function analisar(r){
   return {anc,V,MUN,P,TC,fase,trabalho,turno,rit};
 }
 
-/* Estima o turno para um efetivo hipotético (tc coletores, p pessoas),
-   somando as 6 etapas em sequência. Cada etapa = trabalho ÷ recurso novo.
-   Etapas sem trabalho medido (não registradas) entram como 0. */
+/* Estima o turno para um efetivo hipotético (tc coletores, p pessoas).
+   Respeita as duplas: indução∥separação e TBR∥embalagem começam juntas,
+   então cada dupla conta pelo tempo da etapa MAIS LENTA (a rápida roda
+   por dentro). Fora das duplas (desc, exp), soma normal.
+   Cada etapa estimada = trabalho ÷ recurso novo. */
+function tempoEtapa(a,id,tc,p){
+  const w=a.trabalho[id];if(!w)return 0;
+  const rec=RECURSO[id]==="tc"?tc:p;
+  return rec>0?w/rec:w;
+}
 function estimar(a,tc,p){
-  let total=0;
-  ETAPAS.forEach(e=>{
-    const w=a.trabalho[e.id];if(!w)return;
-    const rec=RECURSO[e.id]==="tc"?tc:p;
-    total+=rec>0?w/rec:w;
-  });
-  return total;
+  const desc=tempoEtapa(a,"desc",tc,p);
+  const exp=tempoEtapa(a,"exp",tc,p);
+  const dA=Math.max(tempoEtapa(a,"ind",tc,p),tempoEtapa(a,"sep",tc,p));
+  const dB=Math.max(tempoEtapa(a,"tbr",tc,p),tempoEtapa(a,"emb",tc,p));
+  return desc+dA+dB+exp;
 }
 
 /* Menor acréscimo de efetivo (coletores + pessoas) que faz o turno
@@ -381,6 +434,64 @@ function idealCombo(a){
   return melhor;
 }
 
+/* ============================================================
+   RELATÓRIO DA NOITE (texto)
+   Monta um resumo completo em texto puro de UMA noite: cabeçalho
+   com os dados, tempo e ritmo de cada etapa, turno total, o veredito
+   contra os 390 min e a recomendação de gargalo (falta coletor /
+   falta gente). Serve para exibir na tela e para compartilhar
+   (WhatsApp, etc.). Recebe o objeto da noite (mesmo formato de ler()). */
+function montarRelatorio(r){
+  const a=analisar(r);
+  if(!a||a.turno<=0)return null;
+  const col=t=>t+" coletor"+(t>1?"es":"");
+  const pes=p=>p+" pessoa"+(p>1?"s":"");
+  const L=[];
+  L.push("FICHA DA NOITE · RIVER");
+  L.push("Data: "+(r.data||"sem data"));
+  L.push("");
+  L.push("Volume: "+a.V+" pacotes");
+  L.push("Municípios: "+a.MUN);
+  L.push("Equipe: "+pes(a.P)+" · "+col(a.TC));
+  if(+r.parada>0)L.push("Parada: "+fmt(+r.parada)+(r.motivo?" ("+r.motivo+")":""));
+  L.push("");
+  L.push("TEMPO POR ETAPA");
+  ETAPAS.forEach(e=>{
+    const dur=a.fase[e.id].dur;
+    if(dur===null||dur<=0)return;
+    let rit="";
+    if(e.id==="ind"&&a.rit.ind)rit="  ("+Math.round(a.rit.ind*60)+" pc/h por coletor)";
+    else if(e.id==="tbr"&&a.rit.tbr)rit="  ("+a.rit.tbr.toFixed(1)+" min por município)";
+    else if(e.id==="emb"&&a.rit.emb)rit="  ("+Math.round(a.rit.emb*60)+" pc/h por pessoa)";
+    const marca=e.dupla?" ∥":"";
+    L.push("• "+e.n+marca+": "+fmt(dur)+rit);
+  });
+  L.push("");
+  L.push("TURNO TOTAL: "+fmt(a.turno));
+  L.push("");
+  /* veredito + recomendação */
+  const dentro=a.turno<=ALVO;
+  L.push("RESULTADO (alvo "+fmt(ALVO)+" · 05:30)");
+  if(dentro){
+    L.push("✓ Fechou dentro do alvo com "+col(a.TC)+" e "+pes(a.P)+".");
+  }else{
+    const combo=idealCombo(a);
+    L.push("✗ Passou do alvo em "+fmt(a.turno-ALVO)+".");
+    if(combo){
+      const precisaCol=combo.tc>a.TC,precisaPes=combo.p>a.P;
+      let rec;
+      if(precisaCol&&!precisaPes)rec="Reforçar para "+col(combo.tc)+" (mesmas pessoas). O que segura é a bipagem — falta coletor.";
+      else if(precisaPes&&!precisaCol)rec="Reforçar para "+pes(combo.p)+" (mesmos coletores). O que segura é o trabalho manual — falta gente.";
+      else rec="Reforçar para "+col(combo.tc)+" + "+pes(combo.p)+". Segura dos dois lados: bipagem e trabalho manual.";
+      L.push("Recomendação: "+rec);
+    }else{
+      L.push("Recomendação: nem reforçando bastante o efetivo fecharia — o gargalo não é só efetivo.");
+    }
+  }
+  if(r.obs)L.push("\nObservações: "+r.obs);
+  return L.join("\n");
+}
+
 function comparativo(l){
   const box=$("comparativo");
   const validas=l.map((r,i)=>({a:analisar(r),r})).filter(x=>x.a&&x.a.turno>0);
@@ -388,9 +499,17 @@ function comparativo(l){
   validas.sort((x,y)=>(y.r.data||"").localeCompare(x.r.data||""));
   const col=t=>t+" coletor"+(t>1?"es":"");
   const pes=p=>p+" pessoa"+(p>1?"s":"");
+  const nomeCurto={desc:"Descarregamento",ind:"Indução",sep:"Separação",tbr:"Coleta de TBRs",emb:"Embalagem",exp:"Expedição"};
   box.innerHTML=validas.map(({a,r})=>{
     const dentro=a.turno<=ALVO;
     const combo=dentro?null:idealCombo(a);
+    /* qual lado é o gargalo em cada dupla (a etapa mais lenta) */
+    const gargalo={};
+    Object.entries(DUPLAS).forEach(([k,ids])=>{
+      const durs=ids.map(id=>({id,dur:a.fase[id].dur||0}));
+      const lento=durs.reduce((x,y)=>y.dur>x.dur?y:x);
+      if(lento.dur>0)gargalo[k]=lento.id;
+    });
     const etapasHTML=ETAPAS.map(e=>{
       const dur=a.fase[e.id].dur;
       if(dur===null||dur<=0)return "";
@@ -398,19 +517,27 @@ function comparativo(l){
       if(e.id==="ind"&&a.rit.ind)rit=Math.round(a.rit.ind*60)+" pc/h·col";
       else if(e.id==="tbr"&&a.rit.tbr)rit=a.rit.tbr.toFixed(1)+" min/mun";
       else if(e.id==="emb"&&a.rit.emb)rit=Math.round(a.rit.emb*60)+" pc/h·pes";
-      return `<div class="cmp-etapa"><span class="cmp-nome">${e.n}</span><span class="cmp-min">${fmt(dur)}</span><span class="cmp-rit">${rit}</span></div>`;
+      /* marca a etapa que segura a dupla (a que define o tempo do turno) */
+      const seguraDupla=e.dupla&&gargalo[e.dupla]===e.id;
+      const tag=e.dupla?`<span class="cmp-dupla">∥${seguraDupla?" segura":""}</span>`:"";
+      return `<div class="cmp-etapa${seguraDupla?" segura":""}"><span class="cmp-nome">${e.n}${tag}</span><span class="cmp-min">${fmt(dur)}</span><span class="cmp-rit">${rit}</span></div>`;
     }).join("");
     let veredito;
     if(dentro){
       veredito=`<div class="cmp-vered ok">Fechou em ${fmt(a.turno)} — dentro dos ${fmt(ALVO)} com ${col(a.TC)} e ${pes(a.P)}.</div>`;
     }else if(combo){
-      const igualCol=combo.tc===a.TC,igualPes=combo.p===a.P;
-      const alvo=igualCol&&!igualPes?`${pes(combo.p)} <u>(mesmos coletores)</u>`
-                :!igualCol&&igualPes?`${col(combo.tc)} <u>(mesmas pessoas)</u>`
+      const precisaCol=combo.tc>a.TC, precisaPes=combo.p>a.P;
+      const alvo=precisaCol&&!precisaPes?`${col(combo.tc)} <u>(mesmas pessoas)</u>`
+                :precisaPes&&!precisaCol?`${pes(combo.p)} <u>(mesmos coletores)</u>`
                 :`${col(combo.tc)} + ${pes(combo.p)}`;
-      veredito=`<div class="cmp-vered ruim">Passou dos ${fmt(ALVO)} (levou ${fmt(a.turno)}). Com ${col(a.TC)} e ${pes(a.P)} não deu; o mínimo para fechar seria <b>${alvo}</b>.</div>`;
+      /* nomeia o que reforçar em termos de gargalo */
+      let causa="";
+      if(precisaCol&&!precisaPes)causa=" O que segura é a bipagem (falta coletor).";
+      else if(precisaPes&&!precisaCol)causa=" O que segura é o trabalho manual (falta gente).";
+      else if(precisaCol&&precisaPes)causa=" Segura dos dois lados: bipagem e trabalho manual.";
+      veredito=`<div class="cmp-vered ruim">Passou dos ${fmt(ALVO)} (levou ${fmt(a.turno)}). Com ${col(a.TC)} e ${pes(a.P)} não deu; o mínimo para fechar seria <b>${alvo}</b>.${causa}</div>`;
     }else{
-      veredito=`<div class="cmp-vered ruim">Passou dos ${fmt(ALVO)} (levou ${fmt(a.turno)}). Nem reforçando bastante o efetivo fecharia — o gargalo não é só gente.</div>`;
+      veredito=`<div class="cmp-vered ruim">Passou dos ${fmt(ALVO)} (levou ${fmt(a.turno)}). Nem reforçando bastante o efetivo fecharia — o gargalo não é só efetivo.</div>`;
     }
     return `<div class="cmp-card">
       <div class="cmp-topo"><b>${r.data||"sem data"}</b><span>${a.V} pcs · ${a.P} pes · ${a.TC} col · ${a.MUN} mun</span></div>
@@ -451,8 +578,9 @@ function listar(l){
   }
   /* mais recentes primeiro; guarda o índice REAL (i) para excluir certo */
   const ord=l.map((r,i)=>({r,i})).sort((a,b)=>(b.r.data||"").localeCompare(a.r.data||""));
-  box.innerHTML=ord.map(({r,i})=>`<div class="reg"><span>${r.data||"sem data"} · ${r.volume||0} pcs · turno ${fmt(+r._turno||0)}</span><button data-i="${i}">Excluir</button></div>`).join("");
-  box.querySelectorAll("button").forEach(b=>b.onclick=()=>{const x=carregar();x.splice(+b.dataset.i,1);gravar(x);listar(x)});
+  box.innerHTML=ord.map(({r,i})=>`<div class="reg"><span>${r.data||"sem data"} · ${r.volume||0} pcs · turno ${fmt(+r._turno||0)}</span><span class="reg-btns"><button class="reg-rel" data-r="${i}">Relatório</button><button data-i="${i}">Excluir</button></span></div>`).join("");
+  box.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>{const x=carregar();x.splice(+b.dataset.i,1);gravar(x);listar(x)});
+  box.querySelectorAll("button[data-r]").forEach(b=>b.onclick=()=>{const x=carregar();abrirRelatorio(x[+b.dataset.r])});
   const t=l.map(r=>+r._turno).filter(v=>v>0).sort((a,b)=>a-b);
   if(t.length){const p90=t[Math.min(t.length-1,Math.ceil(t.length*.9)-1)];
     $("resumo").textContent=`${l.length} noite(s) salva(s) · turno médio ${fmt(t.reduce((a,b)=>a+b,0)/t.length)} · pior caso ${fmt(p90)}`}
@@ -472,6 +600,36 @@ $("btnNova").onclick=()=>{
   campos().forEach(k=>{if(!["mun","pes","tcs"].includes(k))$(k).value=""});
   $("parada").value="0";$("data").value=new Date().toISOString().slice(0,10);limparRascunho();pintar();$("status").textContent="Ficha nova."};
 $("btnImprimir").onclick=()=>window.print();
+
+/* ---- relatório da noite (modal) ----
+   Guarda o último texto gerado para os botões de compartilhar/copiar. */
+let relAtual="";
+function abrirRelatorio(r){
+  const txt=montarRelatorio(r);
+  if(!txt){$("status").textContent="Marque os horários da noite para gerar o relatório.";return}
+  relAtual=txt;
+  $("relTexto").textContent=txt;
+  $("modalRel").hidden=false;
+}
+function fecharRelatorio(){$("modalRel").hidden=true}
+/* botão "Ver relatório" da noite atual (usa o que está na tela) */
+$("btnRelatorio").onclick=()=>abrirRelatorio(ler());
+$("btnFecharRel").onclick=fecharRelatorio;
+$("modalRel").onclick=ev=>{if(ev.target===$("modalRel"))fecharRelatorio()};
+/* compartilhar: usa o menu nativo do celular (WhatsApp, etc.) quando
+   disponível; se não, cai para copiar. */
+$("btnCompartilhar").onclick=async()=>{
+  if(navigator.share){
+    try{await navigator.share({title:"Ficha da noite · RIVER",text:relAtual})}catch(_){}
+  }else{
+    try{await navigator.clipboard.writeText(relAtual);$("status").textContent="Compartilhamento não disponível — texto copiado."}catch(_){}
+  }
+};
+$("btnCopiar").onclick=async()=>{
+  try{await navigator.clipboard.writeText(relAtual);
+    const b=$("btnCopiar");const t=b.textContent;b.textContent="Copiado!";setTimeout(()=>b.textContent=t,1500);
+  }catch(_){$("status").textContent="Não foi possível copiar."}
+};
 /* ---- rascunho da noite em andamento ----
    Auto-salva a ficha atual a cada digitação/toque, numa chave separada
    do histórico. Se o navegador do celular descartar a aba, a tela travar

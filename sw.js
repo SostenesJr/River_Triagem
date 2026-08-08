@@ -9,7 +9,7 @@
    COMO ATUALIZAR O APP: suba os arquivos novos e incremente o número
    em CACHE (ex.: v1 -> v2). O celular pega a versão nova no próximo
    acesso com internet. */
-const CACHE = "ficha-river-v1";
+const CACHE = "ficha-river-v3";
 const ARQUIVOS = [
   "./",
   "./index.html",
