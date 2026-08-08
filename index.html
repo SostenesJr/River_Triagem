@@ -66,6 +66,7 @@
   .barra-turno{position:relative;height:36px;background:var(--linha2);border-radius:3px;margin:8px 0 4px}
   .seg{position:absolute;top:0;height:36px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:9.5px;font-weight:700;color:#fff;overflow:hidden;border-right:1px solid #fff}
   .s0{background:#0F6B5F}.s1{background:#1B5AA0}.s2{background:#8A5D06}.s3{background:#4A6470}
+  .sp{background:repeating-linear-gradient(45deg,#9AA5AB,#9AA5AB 5px,#7E888E 5px,#7E888E 10px)}
   .escala{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--tinta2);font-weight:600}
   .frase{font-size:15.5px;line-height:1.6;margin:16px 0 0;padding:13px;border-radius:5px;background:#E4F1EE;border:1.5px solid var(--verde);color:var(--tinta)}
   .frase b{color:var(--verde)}
@@ -92,6 +93,19 @@
   .reg-btns{display:flex;gap:6px;flex-shrink:0}
   .reg-rel{color:var(--azul)!important;border-color:var(--azul)!important}
   footer{margin-top:30px;padding-top:14px;border-top:1px solid var(--linha);color:var(--tinta2);font-size:12.5px}
+
+  /* abas Registro / Simulador */
+  .abas{display:flex;gap:6px;margin-bottom:16px;background:var(--papel);padding:4px;border-radius:9px;border:1.5px solid var(--linha)}
+  .aba-btn{flex:1;padding:11px;border:none;background:none;border-radius:6px;font-family:var(--mono);font-size:13px;font-weight:700;color:var(--tinta2);cursor:pointer}
+  .aba-btn.ativa{background:var(--azul);color:#fff}
+  .sim-sub{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--azul);font-weight:700;margin-bottom:10px}
+  .sim-sub span{color:var(--tinta2);font-weight:400;text-transform:none;letter-spacing:0}
+  .sim-etapa{display:grid;grid-template-columns:1fr auto;gap:10px;padding:7px 0;border-top:1px solid var(--linha2);font-size:14px}
+  .sim-etapa:first-child{border-top:none}
+  .sim-etapa b{font-family:var(--mono)}
+  .sim-etapa.dupla-lenta b{color:var(--ambar)}
+  .sim-total{display:grid;grid-template-columns:1fr auto;gap:10px;padding:10px 0 2px;margin-top:6px;border-top:2px solid var(--linha);font-size:15px;font-weight:700}
+  .sim-total b{font-family:var(--mono)}
 
   /* modal do relatório */
   .modal-fundo{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
@@ -137,6 +151,13 @@
   <h1>Ficha da noite<span>início e término de cada etapa</span></h1>
   <p class="sub">Toque em Iniciar quando a etapa começar e em Terminar quando acabar. As etapas na caixa tracejada começam juntas mas terminam separadas — marque o tempo de cada uma.</p>
 </header>
+
+<div class="abas">
+  <button class="aba-btn ativa" data-aba="registro">Registro</button>
+  <button class="aba-btn" data-aba="simulador">Simulador</button>
+</div>
+
+<div id="aba-registro">
 
 <div class="bloco">
   <div class="titulo"><i>Começo</i><b>Antes de abrir a carreta</b></div>
@@ -186,8 +207,8 @@
 </div>
 
 <div class="bloco">
-  <div class="titulo"><i>Comparativo</i><b>Dia a dia · alvo 390 min (05:30)</b></div>
-  <p class="explica">Cada noite salva conferida contra os 390 minutos do turno. Mostra o tempo e o ritmo de cada etapa e, quando a noite passou do alvo, a combinação mínima de coletores e pessoas que teria feito caber.</p>
+  <div class="titulo"><i>Comparativo</i><b>Dia a dia · trabalho em 330 min</b></div>
+  <p class="explica">Cada noite salva conferida contra os 330 minutos de trabalho (o intervalo de 1h é descontado à parte; com ele, fecha as 06:00). Mostra o tempo e o ritmo de cada etapa e, quando a noite passou do alvo, a combinação mínima de coletores e pessoas que teria feito caber.</p>
   <div id="comparativo"><div class="vazio">Salve ao menos uma noite com horários marcados para comparar.</div></div>
 </div>
 
@@ -196,6 +217,43 @@
   <div id="lista"><div class="vazio">Nenhuma noite salva ainda.</div></div>
   <div class="status" id="resumo"></div>
 </div>
+
+</div><!-- fim aba-registro -->
+
+<div id="aba-simulador" hidden>
+  <div class="bloco">
+    <div class="titulo"><i>Simulador</i><b>E se o cenário fosse outro?</b></div>
+    <p class="explica">Mexa nos números e veja o tempo de cada etapa recalcular na hora. A base de produtividade vem das noites que você já registrou — toque em "Puxar do histórico" para atualizá-la. O trabalho tem que caber em 330 minutos; a 1 hora de intervalo entra por cima, fechando as 06:00.</p>
+    <button class="acao" id="btnPuxar" style="margin-bottom:14px">Puxar do histórico</button>
+    <div class="status" id="puxarStatus" style="margin-bottom:14px"></div>
+
+    <div class="sim-sub">Produtividade base <span>(pode ajustar)</span></div>
+    <div class="grid">
+      <label><span class="cap">Descarreg. — pc/h por pessoa</span><input type="number" id="p_desc" min="0" step="10"></label>
+      <label><span class="cap">Indução — pc/h por coletor</span><input type="number" id="p_ind" min="0" step="10"></label>
+      <label><span class="cap">Separação — pc/h por pessoa</span><input type="number" id="p_sep" min="0" step="10"></label>
+      <label><span class="cap">Coleta TBR — min por município (por coletor)</span><input type="number" id="p_tbr" min="0" step="0.5"></label>
+      <label><span class="cap">Embalagem — pc/h por pessoa</span><input type="number" id="p_emb" min="0" step="10"></label>
+      <label><span class="cap">Expedição — pc/h por pessoa</span><input type="number" id="p_exp" min="0" step="10"></label>
+    </div>
+
+    <div class="sim-sub" style="margin-top:16px">Cenário</div>
+    <div class="grid">
+      <label><span class="cap">Pacotes</span><input type="number" id="s_vol" min="0" step="100" value="2000"></label>
+      <label><span class="cap">Municípios</span><input type="number" id="s_mun" min="0" step="1" value="55"></label>
+      <label><span class="cap">Coletores</span><input type="number" id="s_tc" min="1" step="1" value="2"></label>
+      <label><span class="cap">Pessoas</span><input type="number" id="s_pes" min="1" step="1" value="6"></label>
+    </div>
+  </div>
+
+  <div class="bloco">
+    <div class="titulo"><i>Resultado</i><b>Turno simulado</b></div>
+    <div class="cartao">
+      <div id="simEtapas"></div>
+      <div class="frase" id="simFrase" style="margin-top:14px">Preencha a produtividade e o cenário.</div>
+    </div>
+  </div>
+</div><!-- fim aba-simulador -->
 
 <footer>Registro dos tempos de cada etapa do turno noturno · Node RIVER.</footer>
 
@@ -222,7 +280,8 @@ const ETAPAS=[
  {id:"sep", n:"Separação Manaus x municípios",o:"Divisão física da carga entre os 18 bairros e os municípios.",tipo:"pes",cls:"s1",dupla:"A"},
  {id:"tbr", n:"Coleta de TBRs",o:"Bipagem dos TBRs por município para o pré-alerta.",tipo:"tc",cls:"s2",dupla:"B"},
  {id:"emb", n:"Embalagem e identificação",o:"Fechamento das sacas de ráfia e identificação por município.",tipo:"pes",cls:"s2",dupla:"B"},
- {id:"exp", n:"Expedição",o:"Carregamento e entrega à embarcação.",tipo:"pes",cls:"s3"}
+ {id:"exp", n:"Expedição",o:"Carregamento e entrega à embarcação.",tipo:"pes",cls:"s3"},
+ {id:"pausa",n:"Intervalo",o:"1 hora de intervalo (por lei). Marque quando parou e quando voltou — o tempo é descontado da etapa que estava em andamento.",tipo:"pausa",cls:"sp",intervalo:true}
 ];
 /* Duplas que começam juntas mas terminam em tempos diferentes.
    A etapa mais rápida roda "por dentro" da mais lenta — no turno total,
@@ -230,6 +289,13 @@ const ETAPAS=[
    continua isolado (início/fim próprios), para revelar se o gargalo é
    coletor (bipagem: ind, tbr) ou trabalhador (separação/embalagem). */
 const DUPLAS={A:["ind","sep"],B:["tbr","emb"]};
+/* etapas de trabalho (todas menos o intervalo) */
+const ETAPAS_TRAB=ETAPAS.filter(e=>!e.intervalo);
+/* minutos de sobreposição entre dois períodos [aIni,aFim] e [bIni,bFim] */
+function sobreporMin(aIni,aFim,bIni,bFim){
+  if(aIni==null||aFim==null||bIni==null||bFim==null)return 0;
+  return Math.max(0,Math.min(aFim,bFim)-Math.max(aIni,bIni));
+}
 const $=id=>document.getElementById(id);
 
 const cardEtapa=(e,i)=>`
@@ -279,12 +345,21 @@ const n=id=>{const v=parseFloat($(id).value);return isNaN(v)?0:v};
 function estado(){
   const anc=hm($("desc_ini").value)!==null?hm($("desc_ini").value):hm($("ind_ini").value);
   if(anc===null)return null;
+  /* período do intervalo (se marcado) */
+  const pIni=rel($("pausa_ini").value,anc),pFim=rel($("pausa_fim").value,anc);
+  const temPausa=pIni!==null&&pFim!==null&&pFim>pIni;
+  const pausaDur=temPausa?pFim-pIni:0;
   const fases=ETAPAS.map(e=>{
     const ini=rel($(e.id+"_ini").value,anc),fim=rel($(e.id+"_fim").value,anc);
-    let dur=null;if(ini!==null&&fim!==null){dur=fim-ini;if(dur<0)dur+=1440}
+    let dur=null;
+    if(ini!==null&&fim!==null){
+      dur=fim-ini;if(dur<0)dur+=1440;
+      /* desconta o intervalo que caiu dentro desta etapa de trabalho */
+      if(!e.intervalo&&temPausa)dur-=sobreporMin(ini,fim,pIni,pFim);
+    }
     return {...e,ini,fim,dur};
   });
-  return {anc,fases};
+  return {anc,fases,pausaDur,temPausa};
 }
 
 function ritmos(e){
@@ -308,17 +383,17 @@ function pintar(){
     if($(x.id+"_ini").value)feitas++;
     if($(x.id+"_fim").value)feitas++;
   });
-  $("progresso").textContent=feitas+" de 12 marcações";
+  $("progresso").textContent=feitas+" de 14 marcações";
   if(!e){ETAPAS.forEach(x=>$(x.id+"_dur").textContent="");return}
 
   e.fases.forEach(f=>{
     $(f.id+"_box").classList.toggle("ok",f.dur!==null);
-    $(f.id+"_dur").textContent=f.dur!==null?"levou "+fmt(f.dur):"";
+    $(f.id+"_dur").textContent=f.dur!==null?(f.intervalo?"intervalo de "+fmt(f.dur):"levou "+fmt(f.dur)):"";
   });
 
-  const fim=Math.max(0,...e.fases.map(f=>f.fim||0));
-  /* escala da barra: só o tempo marcado, sem horário de corte fixo.
-     A barra se ajusta sozinha ao fim da noite (mínimo 60 min pra não achatar). */
+  /* turno = maior fim entre as etapas de TRABALHO (o intervalo não conta) */
+  const fim=Math.max(0,...e.fases.filter(f=>!f.intervalo).map(f=>f.fim||0));
+  /* trabalho líquido = soma do turno já com o intervalo descontado das etapas */
   const escala=Math.max(fim,60)*1.06;
   const barra=$("barra");
   barra.querySelectorAll(".seg").forEach(s=>s.remove());
@@ -338,7 +413,8 @@ function pintar(){
   /* resumo neutro do turno — registro, sem julgamento de meta */
   const fr=$("frase");
   if(fim>0){
-    fr.innerHTML=`A noite começou <b>${hora(e.anc,0)}</b> e terminou <b>${hora(e.anc,fim)}</b> — turno de <b>${fmt(fim)}</b>.`;
+    const nota=e.temPausa?` (com ${fmt(e.pausaDur)} de intervalo descontado das etapas)`:"";
+    fr.innerHTML=`A noite começou <b>${hora(e.anc,0)}</b> e terminou <b>${hora(e.anc,fim)}</b> — turno de <b>${fmt(fim)}</b>${nota}.`;
   }else{
     fr.textContent="Marque os horários para ver o resumo.";
   }
@@ -352,7 +428,7 @@ function pintar(){
 
 /* ============================================================
    COMPARATIVO DIA A DIA
-   Confere cada noite salva contra o alvo de 390 min (23:00 → 05:30).
+   Confere cada noite salva contra o alvo de 390 min (23:30 → 06:00).
 
    MODELO (confirmado com a operação): as 6 etapas acontecem em
    SEQUÊNCIA, uma de cada vez, com a equipe inteira. Não há paralelo.
@@ -370,7 +446,9 @@ function pintar(){
    Funciona a partir dos campos brutos gravados (data, volume, mun,
    pes, tcs, *_ini, *_fim) — inclusive para noites salvas antes.
    ============================================================ */
-const ALVO=390; /* minutos: 23:00 → 05:30 */
+const ALVO=330;      /* minutos de TRABALHO (as etapas têm que caber nisto) */
+const INTERVALO=60;  /* 1h de intervalo por lei, somada por cima do trabalho */
+/* janela total até 06:00 = ALVO + INTERVALO = 390 min (23:30 → 06:00) */
 /* qual recurso governa cada etapa: 'tc' = coletores, 'pes' = pessoas */
 const RECURSO={desc:"pes",ind:"tc",sep:"pes",tbr:"tc",emb:"pes",exp:"pes"};
 
@@ -381,22 +459,30 @@ function analisar(r){
   if(anc===null)return null;
   const V=+r.volume||0,MUN=+r.mun||0,P=+r.pes||0,TC=+r.tcs||0;
   if(P<1||TC<1)return null;
+  /* período do intervalo, se registrado */
+  const pIni=rel(r.pausa_ini,anc),pFim=rel(r.pausa_fim,anc);
+  const temPausa=pIni!==null&&pFim!==null&&pFim>pIni;
+  const pausaDur=temPausa?pFim-pIni:0;
   const fase={},trabalho={};
   ETAPAS.forEach(e=>{
     const ini=rel(r[e.id+"_ini"],anc),fim=rel(r[e.id+"_fim"],anc);
-    let dur=null;if(ini!==null&&fim!==null){dur=fim-ini;if(dur<0)dur+=1440}
+    let dur=null;
+    if(ini!==null&&fim!==null){
+      dur=fim-ini;if(dur<0)dur+=1440;
+      if(!e.intervalo&&temPausa)dur-=sobreporMin(ini,fim,pIni,pFim);
+    }
     fase[e.id]={ini,fim,dur};
-    /* trabalho = recurso usado naquela noite × minutos que a etapa levou */
-    if(dur!==null&&dur>0)trabalho[e.id]=(RECURSO[e.id]==="tc"?TC:P)*dur;
+    /* trabalho = recurso × minutos líquidos (só etapas de trabalho) */
+    if(!e.intervalo&&dur!==null&&dur>0)trabalho[e.id]=(RECURSO[e.id]==="tc"?TC:P)*dur;
   });
-  const turno=Math.max(0,...ETAPAS.map(e=>fase[e.id].fim||0));
-  /* ritmos observados, para exibição */
+  /* turno = maior fim entre etapas de trabalho (o intervalo não conta) */
+  const turno=Math.max(0,...ETAPAS_TRAB.map(e=>fase[e.id].fim||0));
   const d=id=>fase[id].dur>0?fase[id].dur:null;
   const rit={
     ind:(d("ind")&&V&&TC)?V/d("ind")/TC:null,
     tbr:(d("tbr")&&MUN&&TC)?d("tbr")*TC/MUN:null,
     emb:(d("emb")&&V&&P)?V/d("emb")/P:null};
-  return {anc,V,MUN,P,TC,fase,trabalho,turno,rit};
+  return {anc,V,MUN,P,TC,fase,trabalho,turno,rit,temPausa,pausaDur};
 }
 
 /* Estima o turno para um efetivo hipotético (tc coletores, p pessoas).
@@ -456,7 +542,7 @@ function montarRelatorio(r){
   if(+r.parada>0)L.push("Parada: "+fmt(+r.parada)+(r.motivo?" ("+r.motivo+")":""));
   L.push("");
   L.push("TEMPO POR ETAPA");
-  ETAPAS.forEach(e=>{
+  ETAPAS_TRAB.forEach(e=>{
     const dur=a.fase[e.id].dur;
     if(dur===null||dur<=0)return;
     let rit="";
@@ -466,17 +552,18 @@ function montarRelatorio(r){
     const marca=e.dupla?" ∥":"";
     L.push("• "+e.n+marca+": "+fmt(dur)+rit);
   });
+  if(a.temPausa)L.push("• Intervalo (descontado das etapas): "+fmt(a.pausaDur));
   L.push("");
-  L.push("TURNO TOTAL: "+fmt(a.turno));
+  L.push("TRABALHO TOTAL: "+fmt(a.turno)+(a.temPausa?"  (+ "+fmt(a.pausaDur)+" de intervalo)":""));
   L.push("");
   /* veredito + recomendação */
   const dentro=a.turno<=ALVO;
-  L.push("RESULTADO (alvo "+fmt(ALVO)+" · 05:30)");
+  L.push("RESULTADO (trabalho tem que caber em "+fmt(ALVO)+"; +1h intervalo = 06:00)");
   if(dentro){
-    L.push("✓ Fechou dentro do alvo com "+col(a.TC)+" e "+pes(a.P)+".");
+    L.push("✓ Trabalho dentro do alvo com "+col(a.TC)+" e "+pes(a.P)+".");
   }else{
     const combo=idealCombo(a);
-    L.push("✗ Passou do alvo em "+fmt(a.turno-ALVO)+".");
+    L.push("✗ Trabalho passou do alvo em "+fmt(a.turno-ALVO)+".");
     if(combo){
       const precisaCol=combo.tc>a.TC,precisaPes=combo.p>a.P;
       let rec;
@@ -510,7 +597,7 @@ function comparativo(l){
       const lento=durs.reduce((x,y)=>y.dur>x.dur?y:x);
       if(lento.dur>0)gargalo[k]=lento.id;
     });
-    const etapasHTML=ETAPAS.map(e=>{
+    const etapasHTML=ETAPAS_TRAB.map(e=>{
       const dur=a.fase[e.id].dur;
       if(dur===null||dur<=0)return "";
       let rit="—";
@@ -521,7 +608,8 @@ function comparativo(l){
       const seguraDupla=e.dupla&&gargalo[e.dupla]===e.id;
       const tag=e.dupla?`<span class="cmp-dupla">∥${seguraDupla?" segura":""}</span>`:"";
       return `<div class="cmp-etapa${seguraDupla?" segura":""}"><span class="cmp-nome">${e.n}${tag}</span><span class="cmp-min">${fmt(dur)}</span><span class="cmp-rit">${rit}</span></div>`;
-    }).join("");
+    }).join("")
+    +(a.temPausa?`<div class="cmp-etapa"><span class="cmp-nome" style="color:var(--tinta2)">Intervalo (descontado)</span><span class="cmp-min" style="color:var(--tinta2)">${fmt(a.pausaDur)}</span><span class="cmp-rit"></span></div>`:"");
     let veredito;
     if(dentro){
       veredito=`<div class="cmp-vered ok">Fechou em ${fmt(a.turno)} — dentro dos ${fmt(ALVO)} com ${col(a.TC)} e ${pes(a.P)}.</div>`;
@@ -648,6 +736,102 @@ function restaurarRascunho(){
 
 /* a cada input: recalcula a tela E grava o rascunho */
 document.addEventListener("input",()=>{pintar();salvarRascunho()});
+
+/* ============================================================
+   ABAS  (Registro / Simulador)
+   ============================================================ */
+document.querySelectorAll(".aba-btn").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".aba-btn").forEach(x=>x.classList.remove("ativa"));
+  b.classList.add("ativa");
+  const alvo=b.dataset.aba;
+  $("aba-registro").hidden=alvo!=="registro";
+  $("aba-simulador").hidden=alvo!=="simulador";
+  if(alvo==="simulador")simular();
+});
+
+/* ============================================================
+   SIMULADOR
+   Calcula o turno para um cenário hipotético usando uma base de
+   produtividade (pc/h por recurso). O trabalho tem que caber em
+   ALVO (330 min); a 1h de intervalo entra por cima até as 06:00.
+   ============================================================ */
+/* Puxa a produtividade média das noites salvas que têm dados. */
+function puxarProdutividade(){
+  const l=carregar();
+  const soma={ind:[],sep:[],desc:[],emb:[],exp:[],tbr:[]};
+  l.forEach(r=>{
+    const a=analisar(r);if(!a)return;
+    /* produtividade = pacotes por hora por recurso (ou min/mun no tbr) */
+    const dh=id=>a.fase[id].dur>0?a.fase[id].dur/60:null; /* horas */
+    if(dh("desc")&&a.V&&a.P)soma.desc.push(a.V/dh("desc")/a.P);
+    if(dh("ind")&&a.V&&a.TC)soma.ind.push(a.V/dh("ind")/a.TC);
+    if(dh("sep")&&a.V&&a.P)soma.sep.push(a.V/dh("sep")/a.P);
+    if(a.rit.tbr)soma.tbr.push(a.rit.tbr); /* min por município */
+    if(dh("emb")&&a.V&&a.P)soma.emb.push(a.V/dh("emb")/a.P);
+    if(dh("exp")&&a.V&&a.P)soma.exp.push(a.V/dh("exp")/a.P);
+  });
+  const media=arr=>arr.length?arr.reduce((x,y)=>x+y,0)/arr.length:null;
+  const set=(campo,val,dec)=>{if(val!=null)$(campo).value=val.toFixed(dec)};
+  set("p_desc",media(soma.desc),0);
+  set("p_ind",media(soma.ind),0);
+  set("p_sep",media(soma.sep),0);
+  set("p_tbr",media(soma.tbr),1);
+  set("p_emb",media(soma.emb),0);
+  set("p_exp",media(soma.exp),0);
+  const n=Object.values(soma).reduce((m,a)=>Math.max(m,a.length),0);
+  $("puxarStatus").textContent=n?`Base calculada de ${l.length} noite(s) salva(s).`:"Nenhuma noite salva ainda — preencha a produtividade na mão.";
+  simular();
+}
+$("btnPuxar").onclick=puxarProdutividade;
+
+/* Calcula o turno simulado e mostra etapa a etapa. */
+function simular(){
+  const V=n("s_vol"),MUN=n("s_mun"),TC=n("s_tc"),P=n("s_pes");
+  const pd={desc:n("p_desc"),ind:n("p_ind"),sep:n("p_sep"),tbr:n("p_tbr"),emb:n("p_emb"),exp:n("p_exp")};
+  /* tempo de cada etapa em minutos, a partir da produtividade base */
+  const t={};
+  t.desc=(pd.desc&&P)?V/pd.desc/P*60:null;
+  t.ind =(pd.ind&&TC)?V/pd.ind/TC*60:null;
+  t.sep =(pd.sep&&P)?V/pd.sep/P*60:null;
+  t.tbr =(pd.tbr&&TC)?MUN*pd.tbr/TC:null;
+  t.emb =(pd.emb&&P)?V/pd.emb/P*60:null;
+  t.exp =(pd.exp&&P)?V/pd.exp/P*60:null;
+  const box=$("simEtapas");
+  const linha=(nome,val,extra)=>`<div class="sim-etapa${extra||""}"><span>${nome}</span><b>${val!=null?fmt(val):"—"}</b></div>`;
+  /* duplas: contam pela mais lenta */
+  const dA=Math.max(t.ind||0,t.sep||0), dB=Math.max(t.tbr||0,t.emb||0);
+  const lentaA=(t.ind||0)>=(t.sep||0)?"ind":"sep";
+  const lentaB=(t.tbr||0)>=(t.emb||0)?"tbr":"emb";
+  let html="";
+  html+=linha("Descarregamento",t.desc);
+  html+=linha("Indução ∥",t.ind,lentaA==="ind"?" dupla-lenta":"");
+  html+=linha("Separação ∥",t.sep,lentaA==="sep"?" dupla-lenta":"");
+  html+=linha("Coleta de TBRs ∥",t.tbr,lentaB==="tbr"?" dupla-lenta":"");
+  html+=linha("Embalagem ∥",t.emb,lentaB==="emb"?" dupla-lenta":"");
+  html+=linha("Expedição",t.exp);
+  const trabalho=(t.desc||0)+dA+dB+(t.exp||0);
+  html+=`<div class="sim-total"><span>Trabalho total</span><b>${fmt(trabalho)}</b></div>`;
+  box.innerHTML=html;
+  /* veredito */
+  const fr=$("simFrase");
+  const temTudo=t.desc!=null&&t.ind!=null&&t.sep!=null&&t.tbr!=null&&t.emb!=null&&t.exp!=null;
+  if(!temTudo){fr.className="frase";fr.innerHTML="Preencha a produtividade (puxe do histórico) e o cenário para ver o resultado.";return}
+  const folga=ALVO-trabalho;
+  if(trabalho<=ALVO){
+    fr.className="frase";
+    fr.innerHTML=`Trabalho de <b>${fmt(trabalho)}</b> — cabe nos ${fmt(ALVO)} com folga de <b>${fmt(folga)}</b>. Com +1h de intervalo, fecha antes das 06:00.`;
+  }else{
+    /* qual dupla/etapa segura, e o que reforçar */
+    const gargaloManual=dA===(t.sep||0)||dB===(t.emb||0);
+    const gargaloColetor=dA===(t.ind||0)&&lentaA==="ind"||dB===(t.tbr||0)&&lentaB==="tbr";
+    fr.className="frase ruim";
+    fr.innerHTML=`Trabalho de <b>${fmt(trabalho)}</b> — passou dos ${fmt(ALVO)} em <b>${fmt(-folga)}</b>. Aumente coletores (bipagem) ou pessoas (separação/embalagem) e veja recalcular.`;
+  }
+}
+/* recalcula ao mexer em qualquer campo do simulador */
+["s_vol","s_mun","s_tc","s_pes","p_desc","p_ind","p_sep","p_tbr","p_emb","p_exp"].forEach(id=>{
+  const el=$(id);if(el)el.addEventListener("input",simular);
+});
 
 /* ---- inicialização ----
    Restaura o rascunho da última sessão. Se não houver rascunho
