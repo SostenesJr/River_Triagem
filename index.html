@@ -110,6 +110,18 @@
   /* modal do relatório */
   .modal-fundo{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
   .modal-fundo[hidden]{display:none}
+  .modal-largo{max-width:760px}
+  .grade-cen{margin-bottom:20px}
+  .grade-cen h4{font-family:var(--mono);font-size:13px;color:var(--azul);margin-bottom:8px;padding-bottom:4px;border-bottom:1.5px solid var(--linha)}
+  table.grade{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px}
+  table.grade th,table.grade td{border:1px solid var(--linha);padding:6px 4px;text-align:center}
+  table.grade thead th{background:var(--papel);font-size:10.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--tinta2)}
+  table.grade tbody th{background:var(--papel);font-weight:700}
+  td.ok{background:#DFF3EC;color:#0F6B5F;font-weight:700}
+  td.ruim{background:#FBE3E7;color:#A81F36}
+  .grade-leg{font-size:11.5px;color:var(--tinta2);margin-top:10px;line-height:1.5}
+  .grade-leg .q{display:inline-block;width:11px;height:11px;border-radius:2px;vertical-align:middle;margin:0 3px 0 8px}
+  .grade-vazia{padding:20px;text-align:center;color:var(--tinta2);font-size:13.5px}
   .modal{background:var(--carta);border-radius:12px;max-width:560px;width:100%;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.3)}
   .modal-topo{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--linha)}
   .modal-topo b{font-size:16px}
@@ -225,6 +237,7 @@
     <div class="titulo"><i>Simulador</i><b>E se o cenário fosse outro?</b></div>
     <p class="explica">Mexa nos números e veja o tempo de cada etapa recalcular na hora. A base de produtividade vem das noites que você já registrou — toque em "Puxar do histórico" para atualizá-la. O trabalho tem que caber em 330 minutos; a 1 hora de intervalo entra por cima, fechando as 06:00.</p>
     <button class="acao" id="btnPuxar" style="margin-bottom:14px">Puxar do histórico</button>
+    <button class="acao primaria" id="btnCenarios" style="margin-bottom:14px">Ver os 3 cenários</button>
     <div class="status" id="puxarStatus" style="margin-bottom:14px"></div>
 
     <div class="sim-sub">Produtividade base <span>(pode ajustar)</span></div>
@@ -269,6 +282,19 @@
     <div class="modal-acoes">
       <button class="acao primaria" id="btnCompartilhar">Compartilhar</button>
       <button class="acao" id="btnCopiar">Copiar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-fundo" id="modalGrade" hidden>
+  <div class="modal modal-largo">
+    <div class="modal-topo">
+      <b>Cenários — quanto tempo o turno leva</b>
+      <button class="modal-x" id="btnFecharGrade" aria-label="Fechar">✕</button>
+    </div>
+    <div class="modal-corpo" id="gradeCorpo"></div>
+    <div class="modal-acoes">
+      <button class="acao" id="btnCopiarGrade">Copiar</button>
     </div>
   </div>
 </div>
@@ -783,6 +809,73 @@ function puxarProdutividade(){
   simular();
 }
 $("btnPuxar").onclick=puxarProdutividade;
+
+/* ============================================================
+   GRADE DE CENÁRIOS
+   3 tabelas (2, 3, 4 coletores), pacotes 1500→4000 × pessoas 4→9.
+   Cada célula = trabalho total estimado. Verde se cabe em ALVO
+   (330 min), vermelho se estoura. Usa a produtividade dos campos
+   (que vêm do histórico). Modelo: turno = desc + max(ind,sep)
+   + max(tbr,emb) + exp; cada etapa = volume ÷ (prod × recurso). */
+const GRADE_VOL=[1500,2000,2500,3000,3500,4000];
+const GRADE_PES=[4,5,6,7,8,9];
+const GRADE_TC=[2,3,4];
+function tempoTurnoSim(pd,MUN,V,TC,P){
+  const t={
+    desc:(pd.desc&&P)?V/pd.desc/P*60:0,
+    ind:(pd.ind&&TC)?V/pd.ind/TC*60:0,
+    sep:(pd.sep&&P)?V/pd.sep/P*60:0,
+    tbr:(pd.tbr&&TC)?MUN*pd.tbr/TC:0,
+    emb:(pd.emb&&P)?V/pd.emb/P*60:0,
+    exp:(pd.exp&&P)?V/pd.exp/P*60:0
+  };
+  return t.desc+Math.max(t.ind,t.sep)+Math.max(t.tbr,t.emb)+t.exp;
+}
+function montarGrade(){
+  const pd={desc:n("p_desc"),ind:n("p_ind"),sep:n("p_sep"),tbr:n("p_tbr"),emb:n("p_emb"),exp:n("p_exp")};
+  const MUN=n("s_mun")||55;
+  const faltando=!pd.desc||!pd.ind||!pd.sep||!pd.tbr||!pd.emb||!pd.exp;
+  const box=$("gradeCorpo");
+  if(faltando){
+    box.innerHTML='<div class="grade-vazia">Preencha a produtividade base primeiro — toque em "Puxar do histórico" (precisa de noites salvas) ou digite os valores na aba Simulador.</div>';
+    return;
+  }
+  let html="";
+  GRADE_TC.forEach(TC=>{
+    html+=`<div class="grade-cen"><h4>${TC} coletores</h4><table class="grade"><thead><tr><th>Pacotes</th>`;
+    GRADE_PES.forEach(P=>html+=`<th>${P} pes</th>`);
+    html+=`</tr></thead><tbody>`;
+    GRADE_VOL.forEach(V=>{
+      html+=`<tr><th>${V}</th>`;
+      GRADE_PES.forEach(P=>{
+        const tt=tempoTurnoSim(pd,MUN,V,TC,P);
+        const cabe=tt<=ALVO;
+        html+=`<td class="${cabe?"ok":"ruim"}">${fmt(tt)}</td>`;
+      });
+      html+=`</tr>`;
+    });
+    html+=`</tbody></table></div>`;
+  });
+  html+=`<div class="grade-leg"><span class="q" style="background:#DFF3EC"></span>cabe em ${fmt(ALVO)} de trabalho (fecha 06:00 com o intervalo)<span class="q" style="background:#FBE3E7"></span>passa do alvo · ${MUN} municípios · base do histórico</div>`;
+  box.innerHTML=html;
+}
+$("btnCenarios").onclick=()=>{montarGrade();$("modalGrade").hidden=false};
+$("btnFecharGrade").onclick=()=>$("modalGrade").hidden=true;
+$("modalGrade").onclick=ev=>{if(ev.target===$("modalGrade"))$("modalGrade").hidden=true};
+$("btnCopiarGrade").onclick=async()=>{
+  /* copia as grades em texto simples */
+  const pd={desc:n("p_desc"),ind:n("p_ind"),sep:n("p_sep"),tbr:n("p_tbr"),emb:n("p_emb"),exp:n("p_exp")};
+  const MUN=n("s_mun")||55;
+  let txt="CENÁRIOS · Ficha RIVER (trabalho tem que caber em "+fmt(ALVO)+")\n";
+  GRADE_TC.forEach(TC=>{
+    txt+="\n"+TC+" COLETORES\nPac\t"+GRADE_PES.map(p=>p+"p").join("\t")+"\n";
+    GRADE_VOL.forEach(V=>{
+      txt+=V+"\t"+GRADE_PES.map(P=>{const tt=tempoTurnoSim(pd,MUN,V,TC,P);return fmt(tt)+(tt<=ALVO?"":"*")}).join("\t")+"\n";
+    });
+  });
+  txt+="\n* = passou do alvo";
+  try{await navigator.clipboard.writeText(txt);const b=$("btnCopiarGrade");const o=b.textContent;b.textContent="Copiado!";setTimeout(()=>b.textContent=o,1500)}catch(_){}
+};
 
 /* Calcula o turno simulado e mostra etapa a etapa. */
 function simular(){
